@@ -16,7 +16,7 @@
 |-----|--------|--------------|--------|
 | **Copy Trading Bot** | <sub>✅ Live-tested, open source</sub> | <sub>Mirrors leader wallets in real time - multi-wallet, predictions & perps, web dashboard</sub> | [`copy-trading-bot/`](copy-trading-bot/) |
 | **Polymarket ↔ Kalshi Arbitrage Bot** | <sub>🚧 In development</sub> | <sub>Matches the same event on both venues and surfaces price gaps after fees</sub> | [`kalshi-arbitrage-bot/`](kalshi-arbitrage-bot/) |
-| **Market Maker Bot** | <sub>🚧 Demo version planned</sub> | <sub>Two-sided quoting with inventory limits - reference implementation of our live MM desk</sub> | [`market-maker-bot/`](market-maker-bot/) |
+| **Market Maker Bot** | <sub>🧪 Open source (Rust), research - paper first</sub> | <sub>Rests post-only bids on both sides of BTC 5-minute markets, skewed by inventory, with a request governor and hard loss limits</sub> | [`market-maker-bot/`](market-maker-bot/) |
 | **1¢ Sniper Bot** | <sub>✅ Live-tested, profitable, open source</sub> | <sub>Buys the underdog at ~1¢ in BTC 5-minute markets the moment Binance flips toward it - risk 1¢ to win 99¢</sub> | [`1c-99c-sniper-bot/`](1c-99c-sniper-bot/) |
 | **99¢ Sniper Bot** | <sub>✅ Live-tested, profitable, open source</sub> | <sub>Buys the near-certain winner at 97–99¢ in the final minutes before resolution</sub> | [`1c-99c-sniper-bot/`](1c-99c-sniper-bot/) |
 

@@ -1,0 +1,49 @@
+[package]
+name = "mm_v2"
+version = "0.2.0"
+edition = "2021"
+description = "Polymarket BTC 5m market maker v2: request governor, book-anchored fair value, toxic-zone filter (research L04/L05)"
+
+[features]
+default = ["rustls"]
+# Linux / normal builds
+rustls = ["reqwest/rustls-tls", "tokio-tungstenite/rustls-tls-webpki-roots"]
+# Only for type-checking on the Windows dev box without a C compiler
+native = ["reqwest/native-tls", "tokio-tungstenite/native-tls"]
+# Client build: no log files, minimal console output, strategy parameters compiled in (not read from .env)
+client = []
+# speed_test.exe: client build that only runs the order/cancel delay test (MODE forced to probe)
+speedtest = ["client"]
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect"] }
+futures = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+dotenvy = "0.15"
+libm = "0.2"
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+hex = "0.4"
+rand = "0.8"
+alloy-primitives = "0.8"
+alloy-sol-types = "0.8"
+alloy-signer = "0.8"
+alloy-signer-local = "0.8"
+aes-gcm = "0.10"
+argon2 = "0.5"
+rpassword = "7"
+zeroize = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+# no symbol names / debug info in the shipped binary
+strip = true
+debug = false

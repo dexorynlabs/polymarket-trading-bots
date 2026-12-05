@@ -1,0 +1,9 @@
+# Shell scripts and systemd units run on Linux: keep LF even when committed from Windows
+*.sh      text eol=lf
+*.service text eol=lf
+*.rs      text eol=lf
+*.toml    text eol=lf
+*.md      text eol=lf
+.env.example text eol=lf
+env.example  text eol=lf
+*.ps1     text eol=crlf

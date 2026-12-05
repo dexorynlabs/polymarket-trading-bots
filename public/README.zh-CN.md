@@ -16,7 +16,7 @@
 |--------|------|------|------|
 | **跟单机器人** | ✅ 实盘验证，已开源 | 实时镜像领头钱包 — 多钱包、预测市场与永续、Web 仪表盘 | [`copy-trading-bot/`](../copy-trading-bot/) |
 | **Polymarket ↔ Kalshi 套利机器人** | 🚧 开发中 | 匹配两个平台上的同一事件，计算扣费后的价差 | [`kalshi-arbitrage-bot/`](../kalshi-arbitrage-bot/) |
-| **做市机器人** | 🚧 演示版计划中 | 双边报价 + 库存限制 — 我们实盘做市系统的参考实现 | [`market-maker-bot/`](../market-maker-bot/) |
+| **做市机器人** | 🧪 开源 (Rust)，研究版 — 先模拟盘 | 在 BTC 5 分钟市场双边挂 post-only 买单，按库存调整报价，带亏损上限 | [`market-maker-bot/`](../market-maker-bot/) |
 | **1 美分狙击机器人** | ✅ 实盘验证，盈利，已开源 | 在 BTC 5 分钟市场中，当 Binance 行情转向时以约 1 美分买入落后的一方 — 风险 1 美分，博取 99 美分 | [`1c-99c-sniper-bot/`](../1c-99c-sniper-bot/) |
 | **99 美分狙击机器人** | ✅ 实盘验证，盈利，已开源 | 在结算前最后几分钟以 97–99 美分买入近乎确定获胜的一方 | [`1c-99c-sniper-bot/`](../1c-99c-sniper-bot/) |
 

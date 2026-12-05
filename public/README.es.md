@@ -16,7 +16,7 @@
 |-----|--------|----------|---------|
 | **Bot de copy trading** | ✅ Probado con fondos reales, código abierto | Replica las operaciones de otras carteras en tiempo real: múltiples carteras, mercados de predicción y perpetuos, panel web | [`copy-trading-bot/`](../copy-trading-bot/) |
 | **Bot de arbitraje Polymarket ↔ Kalshi** | 🚧 En desarrollo | Identifica el mismo evento en ambas plataformas y detecta diferencias de precio después de comisiones | [`kalshi-arbitrage-bot/`](../kalshi-arbitrage-bot/) |
-| **Bot de market making** | 🚧 Versión de demostración prevista | Publica cotizaciones de compra y venta con límites de inventario: implementación de referencia de nuestra operativa de market making | [`market-maker-bot/`](../market-maker-bot/) |
+| **Bot de market making** | 🧪 Código abierto (Rust), investigación - primero en papel | Coloca órdenes post-only en ambos lados de los mercados BTC de 5 minutos, ajustadas por inventario, con límites de pérdida | [`market-maker-bot/`](../market-maker-bot/) |
 | **Bot sniper de 1¢** | ✅ Probado con fondos reales, rentable, código abierto | Compra el resultado menos probable a ~1¢ en los mercados de BTC de 5 minutos justo cuando Binance gira a su favor: arriesga 1¢ para ganar 99¢ | [`1c-99c-sniper-bot/`](../1c-99c-sniper-bot/) |
 | **Bot sniper de 99¢** | ✅ Probado con fondos reales, rentable, código abierto | Compra al ganador casi seguro a 97–99¢ en los últimos minutos antes de la resolución | [`1c-99c-sniper-bot/`](../1c-99c-sniper-bot/) |
 

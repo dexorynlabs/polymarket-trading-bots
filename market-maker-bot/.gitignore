@@ -1,0 +1,33 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# Secrets: never commit keys (.env.example and deploy/client/env.example are templates and stay)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+passphrase*
+
+# Runtime output written by the bot
+logs/
+logs_*/
+state/
+*.jsonl
+*.log
+*_stdout.txt
+bot.log
+
+# Packaged builds (zip / tar.gz from deploy/build_client.*)
+/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
