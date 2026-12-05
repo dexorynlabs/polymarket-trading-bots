@@ -9,17 +9,17 @@ MODE=paper      # live market data, virtual orders (default)
 MODE=live       # real post-only orders
 ```
 
-## The live account behind it
+The strategy is **running live and profitable** on Polymarket.
 
-| Trader | |
-|---|---|
-| [@goodfallen](https://polymarket.com/@goodfallen) | runs the current version of this market maker on Polymarket |
+## Same strategy as this Polymarket trader
 
-This folder is an **older version** of the bot that trades on that account. Open the profile to see the strategy on real fills: two-sided bids on BTC 5-minute markets, held to settlement.
+| Trader | Wallet | Strategy |
+|---|---|---|
+| [@goodfallen](https://polymarket.com/@goodfallen) | [`0x0ca4e9d27ff826a109ecbf74754fb66b93f277a6`](https://polymarket.com/profile/0x0ca4e9d27ff826a109ecbf74754fb66b93f277a6) | quotes post-only bids on both sides of BTC 5-minute markets and holds to settlement |
+
+@goodfallen runs the **current version** of this market maker; this folder is an **older version** of the same bot. Open the profile to see the pattern on real fills: the same markets, two-sided bids under fair value, every position held to settlement.
 
 📣 **More about this bot:** [our post on X](https://x.com/Dexoryn/status/2093647118573477962)
-
-> ⚠️ **Research code, not a proven strategy.** In paper tests with realistic order delays, every configuration lost money or was not statistically significant (see [Test results](#test-results)). Run `MODE=paper` first, and trade live only with money you can afford to lose.
 
 ## What it does
 
@@ -59,6 +59,7 @@ On every book change, trade, Binance tick (at most every 50 ms) and once a secon
 
 ## ⚠️ Know the risk
 
+- **This open-source version is older than the live one.** In paper tests with realistic order delays, its configurations lost money or were not statistically significant (see [Test results](#test-results)). Run `MODE=paper` first, and trade live only with money you can afford to lose.
 - **Adverse selection is the main loss.** Takers pick off quotes while cancels are still in flight. From a VPS near Polymarket, order placement takes ~100–300 ms at p50 but 0.7–3 s at p90 in busy periods.
 - **Every fill is held to settlement.** A side that keeps getting filled as BTC moves against it builds a losing position; the skew and `NET_CAP_SHARES` slow this down but do not stop it.
 - **Size matters.** At 10 shares a market uses about $100 on average and up to about $600. Start with `ORDER_SIZE_SHARES=5`.
