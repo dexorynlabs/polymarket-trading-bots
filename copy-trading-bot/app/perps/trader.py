@@ -380,7 +380,20 @@ class PerpsTrader:
             return self._fail(change, buy, float(qty_d), f"not filled (status={result.status})")
         price = result.avg_price or mark
         filled = min(result.filled_qty, abs(pos.size))
+        entry_price_before = pos.entry_price
+        eff_leverage = (
+            pos.leverage
+            if pos.leverage > 0
+            else max(1, min(int(self.target.sizing["leverage"]), inst.max_leverage))
+        )
         realized = self._apply_fill(inst.id, inst.symbol, -_sign(pos.size) * filled, price)
+        if self.ctx.balance:
+            released_margin = filled * entry_price_before / eff_leverage
+            net_collateral_delta = released_margin + realized
+            if net_collateral_delta >= 0:
+                self.ctx.balance.credit(net_collateral_delta)
+            else:
+                self.ctx.balance.debit(-net_collateral_delta)
         self._report(change, "close" if full else "reduce", buy, float(qty_d), result, price, realized=realized)
 
     # ── Order placement ──

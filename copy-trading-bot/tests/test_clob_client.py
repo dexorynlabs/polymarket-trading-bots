@@ -207,6 +207,8 @@ def test_parse_fill_amount_decimal_and_fixed_point():
     assert _parse_fill_amount(1.5, 10) == 1.5
     # Integer string far above the order size is micro-units.
     assert abs(_parse_fill_amount("1655735", 2.0) - 1.655735) < 1e-9
+    # Partial micro-unit fill on a large order (500,000 micro-units = 0.5 shares on 10,000-share order).
+    assert abs(_parse_fill_amount("500000", 10000.0) - 0.5) < 1e-9
     # Small integer string is already in token units.
     assert _parse_fill_amount("1", 10) == 1.0
     assert _parse_fill_amount("", 10) == 0.0

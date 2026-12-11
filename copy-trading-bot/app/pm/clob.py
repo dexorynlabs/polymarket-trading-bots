@@ -144,7 +144,7 @@ def _parse_fill_amount(v: object, upper_bound: float) -> float:
     ("1655735"). An integer string far above what the order could possibly
     fill is therefore micro-units. Result is clamped to `upper_bound`."""
     amount = _parse_amount(v)
-    if amount > 0 and isinstance(v, str) and "." not in v and upper_bound > 0 and amount > upper_bound * 100:
+    if amount > 0 and isinstance(v, str) and "." not in v and upper_bound > 0 and amount > upper_bound * 1.01:
         amount /= USDC_DECIMALS
     return min(amount, upper_bound) if upper_bound > 0 else amount
 
@@ -408,6 +408,9 @@ def sign_order(
         order_signer = maker_address
     elif sig_sel == "2" or signature_type == 2:
         sig_type = SIG_TYPE_POLY_GNOSIS_SAFE
+        order_signer = signer_address
+    elif sig_sel == "1" or signature_type == 1:
+        sig_type = SIG_TYPE_POLY_PROXY
         order_signer = signer_address
     elif sig_sel == "0" or signature_type == 0:
         sig_type = SIG_TYPE_EOA

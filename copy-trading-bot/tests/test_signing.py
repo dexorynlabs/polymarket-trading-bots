@@ -120,7 +120,7 @@ def test_sign_order_matches_encode_typed_data(monkeypatch):
     for neg_risk in (False, True):
         for is_buy in (True, False):
             for order_type in ("FAK", "GTC"):
-                for signature_type in ("auto", 0, 2, 3):
+                for signature_type in ("auto", 0, 1, 2, 3):
                     for _extra in range(2):
                         salt = rng.randrange(2**32)
                         ts_s = rng.randrange(1_700_000_000, 1_800_000_000)
@@ -197,7 +197,7 @@ def test_sign_order_matches_encode_typed_data(monkeypatch):
 
                         cases += 1
 
-    assert cases == 64
+    assert cases == 80
 
 
 def _assert_poly1271_wrap(sig_hex: str, signable, deposit_wallet: str, eoa: str) -> None:
