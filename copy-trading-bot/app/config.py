@@ -141,8 +141,8 @@ def validate_config(cfg: dict) -> None:
         if missing:
             raise ConfigError(f"mode=real missing polymarket fields: {missing}")
         st = str(secrets.get("signature_type", "auto")).lower()
-        if st not in ("auto", "0", "2", "3"):
-            raise ConfigError(f"polymarket.signature_type must be auto|0|2|3, got {st!r}")
+        if st not in ("auto", "0", "1", "2", "3"):
+            raise ConfigError(f"polymarket.signature_type must be auto|0|1|2|3, got {st!r}")
 
     tg = cfg.get("telegram") or {}
     if tg.get("enabled"):

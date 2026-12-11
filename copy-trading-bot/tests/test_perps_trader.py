@@ -418,3 +418,39 @@ async def _engine_resume(tmp_path):
     stop.set()
     await engine.run(stop)
     assert trader._observed_since_start is False
+
+
+def test_exit_reconciles_balance_monitor_and_unblocks_side_flip():
+    asyncio.run(_exit_balance_reconcile())
+
+
+async def _exit_balance_reconcile():
+    from app.core.portfolio import BalanceMonitor, Collateral
+
+    class Src:
+        async def get_collateral(self):
+            return Collateral(60.0, None)
+
+    trader, client, _, acts, account = make_perps_trader(
+        target=make_perps_target(percent_of_target=100.0, leverage=2.0),
+        mark=100.0,
+    )
+    bal = BalanceMonitor(Src(), account.reserved_margin)
+    await bal.refresh()
+    trader.ctx.balance = bal
+    trader._observed_since_start = True
+
+    # Open +1.0 BTC @ $100 (2x leverage -> $50 margin debited, $10 remaining).
+    await trader.handle_change(_change(0.0, 1.0))
+    assert abs(trader.size(1) - 1.0) < 1e-9
+    assert abs(bal.balance_usd - 10.0) < 1e-9
+
+    # Target flips from +1.0 to -1.0 at mark=$110 (+10 realized PnL).
+    # Closing +1.0 releases $50 margin + $10 realized PnL -> $70 balance,
+    # allowing the -1.0 short ($55 margin) to open immediately in the same change.
+    client.set_mark(1, 110.0)
+    await trader.handle_change(_change(1.0, -1.0))
+    assert abs(trader.size(1) - (-1.0)) < 1e-9
+    assert abs(bal.balance_usd - 15.0) < 1e-9
+    assert not any(a.kind == events.COPY_SKIPPED for a in acts)
+
