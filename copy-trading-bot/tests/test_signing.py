@@ -17,10 +17,13 @@ from app.pm.clob import (
     CTF_EXCHANGE_V2,
     DOMAIN_SEPARATORS,
     NEG_RISK_CTF_EXCHANGE_V2,
+    ORDER_BUILDER,
+    ZERO_BYTES32,
     _order_struct_hash,
     decode_secret,
     l2_headers,
     load_account,
+    parse_builder_code,
     sign_order,
 )
 
@@ -76,7 +79,7 @@ def _message_from_order(order: dict) -> dict:
         "signatureType": int(order["signatureType"]),
         "timestamp": int(order["timestamp"]),
         "metadata": bytes(32),
-        "builder": bytes(32),
+        "builder": bytes.fromhex(order["builder"].removeprefix("0x")),
     }
 
 
@@ -264,3 +267,90 @@ def test_decode_secret_urlsafe_and_missing_padding():
     std_raw = b"\xfb\xef>"
     std = base64.b64encode(std_raw).decode()
     assert decode_secret(std.rstrip("=")) == std_raw
+
+
+def test_parse_builder_code_defaults_normalizes_and_validates():
+    import pytest
+
+    assert parse_builder_code(None) == ZERO_BYTES32
+    assert parse_builder_code("") == ZERO_BYTES32
+    assert parse_builder_code("   \t ") == ZERO_BYTES32
+
+    sample_hex = "ab" * 32
+    assert parse_builder_code("0x" + sample_hex) == bytes.fromhex(sample_hex)
+    assert parse_builder_code(" 0X" + sample_hex.upper() + " ") == bytes.fromhex(sample_hex)
+    assert parse_builder_code(sample_hex) == bytes.fromhex(sample_hex)
+
+    with pytest.raises(ValueError):
+        parse_builder_code("0x1234")
+    with pytest.raises(ValueError):
+        parse_builder_code("0x" + "zz" * 32)
+
+
+def test_sign_order_with_custom_builder_code_matches_encode_typed_data(monkeypatch):
+    account = load_account(Account.create().key.hex())
+    funder = to_checksum_address("0x" + "22" * 20)
+    custom_builder = "0X" + ("AB" * 32)
+    expected_builder_hex = "0x" + ("ab" * 32)
+    expected_builder_bytes = bytes.fromhex("ab" * 32)
+
+    monkeypatch.setattr(clob_mod._secrets, "randbelow", lambda _n: 424242)
+    monkeypatch.setattr(clob_mod.time, "time", lambda: 1_750_000_000.0)
+
+    # Default unattributed order keeps ZERO_BYTES32 / ORDER_BUILDER
+    default_body = sign_order(
+        account,
+        funder,
+        "123456789",
+        0.55,
+        10.0,
+        True,
+        api_key="test-api-key",
+        order_type="FAK",
+        signature_type=2,
+        neg_risk=False,
+    )
+    assert default_body["order"]["builder"] == ORDER_BUILDER
+
+    for neg_risk in (False, True):
+        for sig_type in (0, 2, 3):
+            signer_funder = account.address if sig_type == 0 else funder
+            body = sign_order(
+                account,
+                signer_funder,
+                "987654321",
+                0.62,
+                12.0,
+                False,
+                api_key="test-api-key",
+                order_type="GTC",
+                signature_type=sig_type,
+                neg_risk=neg_risk,
+                builder_code=custom_builder,
+            )
+            order = body["order"]
+            assert order["builder"] == expected_builder_hex
+
+            signable = _reference_signable(neg_risk, order)
+            msg = _message_from_order(order)
+            assert msg["builder"] == expected_builder_bytes
+
+            struct_hash = _order_struct_hash(
+                msg["salt"],
+                msg["maker"],
+                msg["signer"],
+                msg["tokenId"],
+                msg["makerAmount"],
+                msg["takerAmount"],
+                msg["side"],
+                msg["signatureType"],
+                msg["timestamp"],
+                builder=expected_builder_bytes,
+            )
+            assert struct_hash == bytes(signable.body)
+
+            if sig_type == 3:
+                _assert_poly1271_wrap(order["signature"], signable, order["maker"], account.address)
+            else:
+                expected = "0x" + bytes(account.sign_message(signable).signature).hex()
+                assert order["signature"] == expected

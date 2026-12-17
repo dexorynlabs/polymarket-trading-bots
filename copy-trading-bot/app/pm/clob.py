@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import secrets as _secrets
 import time
 from dataclasses import dataclass
@@ -233,6 +234,22 @@ ZERO_BYTES32 = bytes(32)
 ORDER_METADATA = "0x" + ZERO_BYTES32.hex()
 ORDER_BUILDER = "0x" + ZERO_BYTES32.hex()
 
+
+def parse_builder_code(raw: Optional[str]) -> bytes:
+    """Parse an optional 32-byte hex builder code (defaulting to ZERO_BYTES32)."""
+    if raw is None:
+        return ZERO_BYTES32
+    text = str(raw).strip()
+    if not text:
+        return ZERO_BYTES32
+    hex_part = text[2:] if text.lower().startswith("0x") else text
+    if len(hex_part) != 64:
+        raise ValueError("builder_code must be a 32-byte hex string (0x + 64 hex chars)")
+    try:
+        return bytes.fromhex(hex_part)
+    except ValueError as exc:
+        raise ValueError("builder_code must be valid hexadecimal (0x + 64 hex chars)") from exc
+
 EIP712_DOMAIN_TYPEHASH = keccak(
     b"EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
 )
@@ -275,8 +292,11 @@ def _order_struct_hash(
     side: int,
     signature_type: int,
     timestamp_ms: int,
+    builder: bytes = ZERO_BYTES32,
 ) -> bytes:
     """hashStruct(Order). Field order MUST match ORDER_TYPE_STRING."""
+    if len(builder) != 32:
+        raise ValueError("builder must be exactly 32 bytes")
     return keccak(b"".join((
         ORDER_TYPEHASH,
         _u256(salt),
@@ -289,7 +309,7 @@ def _order_struct_hash(
         _u256(signature_type),
         _u256(timestamp_ms),
         ZERO_BYTES32,   # metadata
-        ZERO_BYTES32,   # builder
+        builder,        # builder
     )))
 
 
@@ -371,6 +391,7 @@ def sign_order(
     order_type: str,
     signature_type: object = "auto",
     neg_risk: bool = False,
+    builder_code: Optional[str] = None,
 ) -> dict:
     """
     Build EIP-712 v2 typed data, sign, return full body for POST /order.
@@ -419,6 +440,9 @@ def sign_order(
         )
         order_signer = signer_address
 
+    builder_bytes = parse_builder_code(builder_code)
+    builder_hex = "0x" + builder_bytes.hex()
+
     order_struct_hash = _order_struct_hash(
         salt=salt,
         maker=maker_address,
@@ -429,6 +453,7 @@ def sign_order(
         side=side,
         signature_type=sig_type,
         timestamp_ms=ts_ms,
+        builder=builder_bytes,
     )
     domain_sep = DOMAIN_SEPARATORS[bool(neg_risk)]
 
@@ -457,7 +482,7 @@ def sign_order(
             "signatureType": sig_type,
             "timestamp": str(ts_ms),
             "metadata": ORDER_METADATA,
-            "builder": ORDER_BUILDER,
+            "builder": builder_hex,
             "signature": signature,
         },
         "owner": api_key,
@@ -595,6 +620,7 @@ class ClobClient:
             self.api_secret_bytes: Optional[bytes] = None
             self.passphrase = None
             self.signature_type = "auto"
+            self.builder_code = ORDER_BUILDER
             log.info("ClobClient init: DRY-RUN — no signing")
             return
 
@@ -608,6 +634,10 @@ class ClobClient:
         # How the CLOB validates order signatures. "auto" preserves legacy
         # behaviour (EOA / Gnosis Safe); 3 = POLY_1271 deposit wallet.
         self.signature_type = secrets.get("signature_type", "auto")
+        raw_builder = secrets.get("builder_code")
+        if raw_builder is None or not str(raw_builder).strip():
+            raw_builder = os.getenv("POLY_BUILDER_CODE")
+        self.builder_code = "0x" + parse_builder_code(raw_builder).hex()
         # The signer EOA OWNS the API key (key creation always signs L1 with the
         # EOA), so it must be sent as POLY_ADDRESS in L2 auth — NOT the
         # funder/deposit wallet.
@@ -647,6 +677,7 @@ class ClobClient:
             order_type=spec.order_type,
             signature_type=self.signature_type,
             neg_risk=spec.neg_risk,
+            builder_code=self.builder_code,
         )
         sign_ms = (time.perf_counter() - _t_sign0) * 1000
         body_str = json.dumps(body_dict)

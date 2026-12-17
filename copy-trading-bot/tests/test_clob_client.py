@@ -11,6 +11,7 @@ from eth_account import Account
 from app.pm.clob import (
     CLOB_WARM_URL,
     GAMMA_WARM_URL,
+    ORDER_BUILDER,
     ClobClient,
     OrderResult,
     OrderSpec,
@@ -333,3 +334,50 @@ async def _real_order_ops(monkeypatch):
     assert await clob.cancel_order("oid-1") is True
     assert calls[1][0] == "DELETE"
     assert calls[1][2] == {"orderID": "oid-1"}
+
+
+class _RecordingSession(FakeSession):
+    def __init__(self):
+        super().__init__()
+        self.post_bodies: list[str] = []
+
+    def post(self, url: str, **kwargs):
+        if "data" in kwargs and kwargs["data"] is not None:
+            self.post_bodies.append(kwargs["data"])
+        return super().post(url, **kwargs)
+
+
+def test_clob_client_builder_code_opt_in_and_precedence(monkeypatch):
+    import json
+    import pytest
+
+    monkeypatch.delenv("POLY_BUILDER_CODE", raising=False)
+    secrets, _ = _real_secrets()
+
+    # 1. Default unconfigured -> ORDER_BUILDER (all zeros)
+    default_client = ClobClient(secrets, False, FakeSession())
+    assert default_client.builder_code == ORDER_BUILDER
+
+    # 2. Invalid builder_code fails eagerly at init
+    bad_secrets = {**secrets, "builder_code": "0x1234"}
+    with pytest.raises(ValueError):
+        ClobClient(bad_secrets, False, FakeSession())
+
+    # 3. Env var fallback when secrets omits builder_code
+    env_hex = "0x" + ("cd" * 32)
+    monkeypatch.setenv("POLY_BUILDER_CODE", env_hex.upper())
+    env_client = ClobClient(secrets, False, _RecordingSession())
+    assert env_client.builder_code == env_hex
+
+    # 4. secrets["builder_code"] overrides POLY_BUILDER_CODE and is included in POST /order
+    cfg_hex = "0x" + ("ef" * 32)
+    cfg_secrets = {**secrets, "builder_code": cfg_hex}
+    rec_session = _RecordingSession()
+    cfg_client = ClobClient(cfg_secrets, False, rec_session)
+    assert cfg_client.builder_code == cfg_hex
+
+    res = asyncio.run(cfg_client.place_order(_spec()))
+    assert res.success is True
+    assert len(rec_session.post_bodies) == 1
+    posted = json.loads(rec_session.post_bodies[0])
+    assert posted["order"]["builder"] == cfg_hex
