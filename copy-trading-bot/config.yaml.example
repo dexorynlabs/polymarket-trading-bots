@@ -130,3 +130,6 @@ telegram:
 #  #   2    = POLY_GNOSIS_SAFE (pre-2026 proxy/Safe: wallet_address = Safe, key = owner EOA)
 #  #   3    = POLY_1271        (deposit wallet, accounts created after ~May 2026)
 #  signature_type: auto
+#  # Optional Polymarket CLOB V2 bytes32 builder code (0x + 64 hex chars; default 0x00...00, 0 extra fees).
+#  # Can also be set via the POLY_BUILDER_CODE environment variable.
+#  builder_code: ""
